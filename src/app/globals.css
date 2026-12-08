@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #fdf8f0;
+    color: #192b41;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: #fdf8f0;
+    color: #192b41;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-barlow), system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+}
+
+@layer components {
+  .surface-card {
+    @apply bg-surface border border-line rounded-2xl shadow-card;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-white transition-all duration-150 hover:bg-[#233b58] active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-surface border border-line px-4 py-2.5 text-sm font-semibold text-ink transition-all duration-150 hover:border-ink/30 hover:bg-canvas/70 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none;
+  }
+}
