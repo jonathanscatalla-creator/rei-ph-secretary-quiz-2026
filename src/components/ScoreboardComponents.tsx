@@ -313,3 +313,316 @@ export function PersonalHeroScoreCard({
     </section>
   );
 }
+
+/**
+ * Ultra-compact single-row summary strip so the full landscape projector screen
+ * fits everything at once without vertical scrolling.
+ */
+export function CompactCabinetSummaryStrip({
+  distribution,
+}: {
+  distribution: CabinetDistribution;
+}) {
+  const denom = Math.max(distribution.total, 1);
+
+  return (
+    <div className="grid grid-cols-3 gap-2.5">
+      {ALL_VOICES.map((voiceId) => {
+        const meta = VOICE_META[voiceId];
+        const primaryCount = distribution.counts[voiceId];
+        const secondaryCount = distribution.secondaryCounts[voiceId];
+        const pct =
+          distribution.total > 0 ? Math.round((primaryCount / denom) * 100) : 0;
+
+        return (
+          <div
+            key={voiceId}
+            className="rounded-xl px-3.5 py-2.5 border flex flex-col justify-between gap-1.5"
+            style={{
+              backgroundColor: meta.softBg,
+              borderColor: meta.borderColor,
+            }}
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <span
+                className="font-heading text-sm font-extrabold truncate"
+                style={{ color: meta.color }}
+              >
+                {meta.fullLabel}
+              </span>
+              <div className="flex items-baseline gap-2 shrink-0 tabular-nums">
+                <span
+                  className="font-heading text-xl font-extrabold leading-none"
+                  style={{ color: meta.color }}
+                >
+                  {primaryCount}
+                </span>
+                <span className="text-[11px] font-semibold text-ink-muted">
+                  ({pct}%) · 2nd: {secondaryCount}
+                </span>
+              </div>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-white/80 overflow-hidden">
+              <div
+                className="h-full rounded-full origin-left animate-bar-grow"
+                style={{
+                  width: `${pct}%`,
+                  backgroundColor: meta.color,
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Dense landscape card designed so up to 20 participants fit on a single 16:9 screen.
+ */
+export function CompactCabinetMemberCard({
+  profile,
+}: {
+  profile: ParticipantScoreProfile;
+}) {
+  const { participant, primaryVoice, secondaryVoice, scores, completedMoves } =
+    profile;
+  const primaryMeta = VOICE_META[primaryVoice];
+  const secondaryMeta = VOICE_META[secondaryVoice];
+
+  return (
+    <article
+      className="bg-surface border border-line rounded-xl px-3 py-2.5 shadow-sm flex flex-col justify-between gap-1.5 min-w-0"
+      style={{
+        borderTopWidth: "3px",
+        borderTopColor: completedMoves > 0 ? primaryMeta.color : "#E2E8F0",
+      }}
+    >
+      <div className="flex items-start justify-between gap-1.5 min-w-0">
+        <div className="min-w-0">
+          <h3 className="font-heading text-sm font-bold text-ink truncate leading-tight">
+            {participant.nickname}
+          </h3>
+          <p className="text-[10px] text-ink-muted truncate leading-tight mt-0.5">
+            {participant.organization}
+          </p>
+        </div>
+        {completedMoves > 0 ? (
+          <div className="flex items-center gap-1 shrink-0">
+            <span
+              className="px-1.5 py-0.5 rounded text-[10px] font-extrabold leading-none"
+              style={{
+                backgroundColor: primaryMeta.softBg,
+                color: primaryMeta.color,
+                border: `1px solid ${primaryMeta.borderColor}`,
+              }}
+              title={`Primary: ${primaryMeta.fullLabel}`}
+            >
+              {primaryMeta.shortLabel}
+            </span>
+            <span
+              className="px-1 py-0.5 rounded text-[10px] font-bold leading-none text-ink-muted bg-canvas border border-line"
+              title={`Secondary: ${secondaryMeta.fullLabel}`}
+            >
+              +{secondaryMeta.shortLabel}
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      {completedMoves > 0 ? (
+        <div className="space-y-1 pt-1 border-t border-line/60">
+          {ALL_VOICES.map((voiceId) => {
+            const meta = VOICE_META[voiceId];
+            const pts = scores[voiceId];
+            const pct = Math.round((pts / MAX_TOTAL_POINTS) * 100);
+            return (
+              <div key={voiceId} className="flex items-center gap-1.5">
+                <span
+                  className="text-[10px] font-bold w-4 shrink-0"
+                  style={{ color: meta.color }}
+                >
+                  {meta.shortLabel}
+                </span>
+                <div className="flex-1 h-1.5 rounded-full bg-canvas overflow-hidden">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.max(pct, pts > 0 ? 8 : 0)}%`,
+                      backgroundColor: meta.color,
+                    }}
+                  />
+                </div>
+                <span className="font-mono text-[10px] font-bold text-ink tabular-nums w-3.5 text-right shrink-0">
+                  {pts}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-[10px] italic text-ink-muted pt-1">No moves yet</p>
+      )}
+    </article>
+  );
+}
+
+/**
+ * Projector-ready Grouped Bar Graph comparing Primary vs. Secondary Voices
+ * across the entire Cabinet on a single landscape viewport.
+ */
+export function GroupVoicesBarGraph({
+  distribution,
+}: {
+  distribution: CabinetDistribution;
+}) {
+  const maxVal = Math.max(
+    1,
+    ...ALL_VOICES.flatMap((v) => [
+      distribution.counts[v],
+      distribution.secondaryCounts[v],
+    ])
+  );
+  const denom = Math.max(distribution.total, 1);
+
+  return (
+    <div className="surface-card p-5 flex flex-col justify-between gap-4 h-full">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            Group Voice Distribution · {distribution.total} Completed
+            {distribution.total === 1 ? " Secretary" : " Secretaries"}
+          </p>
+          <h2 className="font-heading text-xl font-extrabold text-ink">
+            Primary vs. Secondary Voices Across the Cabinet
+          </h2>
+        </div>
+
+        {/* Legend */}
+        <div className="flex items-center gap-4 text-xs font-semibold text-ink">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-sm bg-ink" />
+            <span>Primary Voice</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-sm bg-ink/25 border border-ink/50" />
+            <span>Secondary Voice</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Grouped Vertical Bar Chart */}
+      <div className="grid grid-cols-3 gap-6 items-end pt-4 pb-2 px-2 sm:px-6 flex-1 min-h-[240px]">
+        {ALL_VOICES.map((voiceId) => {
+          const meta = VOICE_META[voiceId];
+          const primaryCount = distribution.counts[voiceId];
+          const secondaryCount = distribution.secondaryCounts[voiceId];
+          const primaryH = Math.round((primaryCount / maxVal) * 100);
+          const secondaryH = Math.round((secondaryCount / maxVal) * 100);
+          const primaryPct =
+            distribution.total > 0
+              ? Math.round((primaryCount / denom) * 100)
+              : 0;
+          const secondaryPct =
+            distribution.total > 0
+              ? Math.round((secondaryCount / denom) * 100)
+              : 0;
+
+          return (
+            <div key={voiceId} className="flex flex-col items-center h-full">
+              {/* Bar Pair Area */}
+              <div className="w-full max-w-[200px] flex-1 min-h-[180px] flex items-end justify-center gap-3 sm:gap-5 border-b-2 border-line pb-1">
+                {/* Primary Bar */}
+                <div className="flex flex-col items-center justify-end h-full w-14 sm:w-16">
+                  <span
+                    className="font-heading text-lg sm:text-xl font-extrabold tabular-nums leading-none mb-1"
+                    style={{ color: meta.color }}
+                  >
+                    {primaryCount}
+                  </span>
+                  <span className="text-[10px] font-semibold text-ink-muted mb-1.5 tabular-nums">
+                    {primaryPct}%
+                  </span>
+                  <div
+                    className="w-full rounded-t-xl transition-all duration-500"
+                    style={{
+                      height: `${Math.max(primaryH, primaryCount > 0 ? 8 : 2)}%`,
+                      backgroundColor: meta.color,
+                    }}
+                  />
+                </div>
+
+                {/* Secondary Bar */}
+                <div className="flex flex-col items-center justify-end h-full w-14 sm:w-16">
+                  <span
+                    className="font-heading text-lg sm:text-xl font-bold tabular-nums leading-none mb-1 opacity-80"
+                    style={{ color: meta.color }}
+                  >
+                    {secondaryCount}
+                  </span>
+                  <span className="text-[10px] font-semibold text-ink-muted mb-1.5 tabular-nums">
+                    {secondaryPct}%
+                  </span>
+                  <div
+                    className="w-full rounded-t-xl transition-all duration-500 border-2 border-b-0"
+                    style={{
+                      height: `${Math.max(secondaryH, secondaryCount > 0 ? 8 : 2)}%`,
+                      backgroundColor: meta.softBg,
+                      borderColor: meta.color,
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* X-Axis Labels */}
+              <div className="mt-2.5 text-center">
+                <p
+                  className="font-heading text-base font-extrabold"
+                  style={{ color: meta.color }}
+                >
+                  {meta.fullLabel}
+                </p>
+                <p className="text-[11px] text-ink-muted mt-0.5 line-clamp-2 max-w-[220px]">
+                  {meta.description}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Top Voice Pairings Strip */}
+      {distribution.pairingCounts.length > 0 ? (
+        <div className="pt-3 border-t border-line flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted mr-1">
+            Top Primary + Secondary Pairings:
+          </span>
+          {distribution.pairingCounts.slice(0, 6).map((pair) => {
+            const pMeta = VOICE_META[pair.primary];
+            const sMeta = VOICE_META[pair.secondary];
+            return (
+              <span
+                key={`${pair.primary}-${pair.secondary}`}
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold border"
+                style={{
+                  backgroundColor: pMeta.softBg,
+                  borderColor: pMeta.borderColor,
+                  color: pMeta.color,
+                }}
+              >
+                <span>
+                  {pMeta.shortLabel} + {sMeta.shortLabel}
+                </span>
+                <span className="rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-mono text-ink">
+                  {pair.count}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+

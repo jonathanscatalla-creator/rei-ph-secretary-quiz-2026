@@ -165,6 +165,8 @@ export function scoreParticipant(
 
 export interface CabinetDistribution {
   counts: Record<VoiceId, number>;
+  secondaryCounts: Record<VoiceId, number>;
+  pairingCounts: Array<{ primary: VoiceId; secondary: VoiceId; count: number }>;
   total: number;
   profiles: ParticipantScoreProfile[];
 }
@@ -174,13 +176,35 @@ export function computeCabinetDistribution(
 ): CabinetDistribution {
   const profiles = participants.map(scoreParticipant);
   const counts: Record<VoiceId, number> = { H1: 0, H2: 0, H3: 0 };
+  const secondaryCounts: Record<VoiceId, number> = { H1: 0, H2: 0, H3: 0 };
+  const pairMap = new Map<string, { primary: VoiceId; secondary: VoiceId; count: number }>();
+
   for (const p of profiles) {
     if (p.completedMoves > 0) {
       counts[p.primaryVoice] += 1;
+      secondaryCounts[p.secondaryVoice] += 1;
+      const key = `${p.primaryVoice}-${p.secondaryVoice}`;
+      const existing = pairMap.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        pairMap.set(key, {
+          primary: p.primaryVoice,
+          secondary: p.secondaryVoice,
+          count: 1,
+        });
+      }
     }
   }
+
+  const pairingCounts = Array.from(pairMap.values()).sort(
+    (a, b) => b.count - a.count
+  );
+
   return {
     counts,
+    secondaryCounts,
+    pairingCounts,
     total: profiles.filter((p) => p.completedMoves > 0).length,
     profiles,
   };

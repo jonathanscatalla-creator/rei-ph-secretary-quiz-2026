@@ -21,13 +21,15 @@ import {
 } from "@/lib/scoring";
 import { MoveIllustration } from "@/components/MoveIllustration";
 import {
-  CabinetDistributionBar,
-  CabinetMemberCard,
+  CompactCabinetMemberCard,
+  CompactCabinetSummaryStrip,
+  GroupVoicesBarGraph,
   VoiceBadge,
 } from "@/components/ScoreboardComponents";
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
   Check,
   ChevronDown,
   ChevronUp,
@@ -35,6 +37,7 @@ import {
   Download,
   FastForward,
   KeyRound,
+  LayoutGrid,
   Lock,
   Mic,
   Radio,
@@ -94,7 +97,10 @@ export default function HostPresenterPage() {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [seedNotice, setSeedNotice] = useState<string | null>(null);
 
-  // Scoreboard: "Last-In, First-On-Mic" Spotlight Drawer
+  // Scoreboard: View toggle + "Last-In, First-On-Mic" Spotlight Drawer
+  const [scoreboardView, setScoreboardView] = useState<"individual" | "graph">(
+    "individual"
+  );
   const [showSpotlightDrawer, setShowSpotlightDrawer] = useState(false);
   const [spotlightIndex, setSpotlightIndex] = useState(0);
 
@@ -290,16 +296,28 @@ export default function HostPresenterPage() {
 
   const currentSpeaker = spotlightOrder[spotlightIndex] ?? null;
 
+  const isScoreboard = state.phase === "scoreboard";
+
   return (
-    <div className="min-h-dvh flex flex-col bg-canvas text-ink">
+    <div
+      className={`flex flex-col bg-canvas text-ink ${
+        isScoreboard ? "min-h-dvh lg:h-dvh lg:overflow-hidden" : "min-h-dvh"
+      }`}
+    >
       {/* Main 16:9 Projector Framing Canvas */}
       <main
-        className={`flex-1 mx-auto w-full max-w-[1360px] px-5 sm:px-8 pt-6 sm:pt-8 transition-all ${
-          dockCollapsed ? "pb-20" : "pb-36"
+        className={`flex-1 mx-auto w-full max-w-[1440px] flex flex-col transition-all ${
+          isScoreboard
+            ? `px-4 sm:px-6 pt-3 ${dockCollapsed ? "pb-14" : "pb-28"} lg:min-h-0`
+            : `px-5 sm:px-8 pt-6 sm:pt-8 ${dockCollapsed ? "pb-20" : "pb-36"}`
         }`}
       >
         {/* Top Presenter Header Strip */}
-        <header className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-line/80">
+        <header
+          className={`flex flex-wrap items-center justify-between gap-2 border-b border-line/80 shrink-0 ${
+            isScoreboard ? "pb-2.5 mb-3" : "pb-5 mb-6"
+          }`}
+        >
           <div className="flex items-center gap-3">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white font-heading text-sm font-extrabold">
               REI
@@ -599,201 +617,246 @@ export default function HostPresenterPage() {
         {/* SCREEN 6 (FINALE): THE CABINET SCOREBOARD REVEAL               */}
         {/* ============================================================== */}
         {state.phase === "scoreboard" ? (
-          <div className="space-y-6 animate-fade-up">
-            {/* Reveal Header + Actions */}
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-teal mb-1">
-                  Term Complete · Three Horizons Reveal
-                </p>
-                <h1 className="font-heading text-3xl sm:text-5xl font-extrabold text-ink leading-tight">
+          <div className="flex-1 flex flex-col gap-3 lg:min-h-0 animate-fade-up">
+            {/* Compact Reveal Header + View Toggle + Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink leading-none">
                   The Cabinet Scoreboard
                 </h1>
+                <span className="text-xs font-bold uppercase tracking-[0.12em] text-brand-teal">
+                  Three Horizons Reveal
+                </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Toggle: Individual Scores vs. Group Bar Graph */}
+                <div
+                  className="inline-flex items-center rounded-xl bg-surface border border-line p-1 shadow-sm"
+                  role="tablist"
+                  aria-label="Scoreboard view mode"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={scoreboardView === "individual"}
+                    onClick={() => setScoreboardView("individual")}
+                    id="scoreboard-view-individual-btn"
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                      scoreboardView === "individual"
+                        ? "bg-ink text-white"
+                        : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <span>Individual Scores</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={scoreboardView === "graph"}
+                    onClick={() => setScoreboardView("graph")}
+                    id="scoreboard-view-graph-btn"
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                      scoreboardView === "graph"
+                        ? "bg-ink text-white"
+                        : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    <span>Group Bar Graph</span>
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setShowSpotlightDrawer((prev) => !prev)}
-                  className={`btn-secondary ${
+                  className={`btn-secondary py-1.5 px-3 text-xs ${
                     showSpotlightDrawer
                       ? "bg-ink text-white border-ink hover:bg-ink/90 hover:text-white"
                       : ""
                   }`}
                   id="toggle-spotlight-drawer-btn"
                 >
-                  <Mic className="h-4 w-4" />
+                  <Mic className="h-3.5 w-3.5" />
                   <span>Last-In, First-On-Mic</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="btn-secondary"
+                  className="btn-secondary py-1.5 px-2.5 text-xs"
                   id="export-csv-btn"
                 >
-                  <Download className="h-4 w-4" />
-                  <span>Export .csv</span>
+                  <Download className="h-3.5 w-3.5" />
+                  <span>.csv</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleExportJson}
-                  className="btn-secondary"
+                  className="btn-secondary py-1.5 px-2.5 text-xs"
                   id="export-json-btn"
                 >
-                  <Download className="h-4 w-4" />
-                  <span>Export .json</span>
+                  <Download className="h-3.5 w-3.5" />
+                  <span>.json</span>
                 </button>
               </div>
             </div>
 
-            {/* 1. Cabinet Distribution Summary Bar */}
-            <CabinetDistributionBar distribution={distribution} />
+            {/* Compact 1-Row Collective Breakdown Strip */}
+            <div className="shrink-0">
+              <CompactCabinetSummaryStrip distribution={distribution} />
+            </div>
 
-            {/* 2. Toggleable "Last-In, First-On-Mic" Spotlight Drawer */}
-            {showSpotlightDrawer ? (
-              <section
-                className="surface-card p-5 sm:p-6 border-ink/20 animate-fade-up"
-                aria-label="Last-In, First-On-Mic Speaker Spotlight"
+            {/* Main Landscape Stage: Scoreboard Content (+ Side-by-Side Spotlight when toggled) */}
+            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:min-h-0">
+              {/* Primary Content Area (Individual Grid OR Primary/Secondary Bar Graph) */}
+              <div
+                className={`${
+                  showSpotlightDrawer ? "lg:col-span-8" : "lg:col-span-12"
+                } flex flex-col lg:min-h-0`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-line">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white">
-                      <Mic className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <h2 className="font-heading text-lg font-bold text-ink">
-                        Last-In, First-On-Mic Spotlight
-                      </h2>
-                      <p className="text-xs text-ink-muted">
-                        Reverse arrival order so latecomers react to their
-                        score first!
-                      </p>
-                    </div>
+                {distribution.profiles.length === 0 ? (
+                  <div className="surface-card p-8 text-center text-sm text-ink-muted my-auto">
+                    No participants in the session yet. Use{" "}
+                    <strong>Seed Demo Cabinet</strong> in the dock below to
+                    preview the scoreboard.
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={spotlightOrder.length === 0}
-                      onClick={() =>
-                        setSpotlightIndex((prev) =>
-                          spotlightOrder.length > 0
-                            ? (prev + 1) % spotlightOrder.length
-                            : 0
-                        )
-                      }
-                      className="btn-primary py-2 px-4 text-xs"
-                      id="next-speaker-btn"
-                    >
-                      <span>Next Speaker</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowSpotlightDrawer(false)}
-                      className="btn-secondary py-2 px-2.5"
-                      aria-label="Close spotlight drawer"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
+                ) : scoreboardView === "graph" ? (
+                  <GroupVoicesBarGraph distribution={distribution} />
+                ) : (
+                  <div
+                    className={`grid gap-2.5 content-start ${
+                      showSpotlightDrawer
+                        ? "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+                        : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"
+                    } lg:overflow-y-auto pr-0.5`}
+                  >
+                    {distribution.profiles.map((profile) => (
+                      <CompactCabinetMemberCard
+                        key={profile.participant.id}
+                        profile={profile}
+                      />
+                    ))}
                   </div>
-                </div>
+                )}
+              </div>
 
-                {currentSpeaker ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                    {/* Active Speaker Spotlight Card */}
-                    <div className="lg:col-span-5 rounded-2xl bg-canvas border border-line p-5">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-brand-ochre mb-2">
-                        On Mic #{spotlightIndex + 1} of {spotlightOrder.length}
-                      </p>
-                      <h3 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">
-                        Secretary {currentSpeaker.participant.nickname}
-                      </h3>
-                      <p className="text-sm text-ink-muted mt-1">
-                        {currentSpeaker.participant.organization}
-                      </p>
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        <VoiceBadge
-                          voiceId={currentSpeaker.primaryVoice}
-                          size="md"
-                          prefix="Primary:"
-                        />
-                        <VoiceBadge
-                          voiceId={currentSpeaker.secondaryVoice}
-                          size="sm"
-                          prefix="2nd:"
-                        />
+              {/* Side-by-Side "Last-In, First-On-Mic" Spotlight Panel (fits in same viewport) */}
+              {showSpotlightDrawer ? (
+                <section
+                  className="lg:col-span-4 surface-card p-4 border-ink/20 flex flex-col gap-3 lg:min-h-0 animate-fade-up"
+                  aria-label="Last-In, First-On-Mic Speaker Spotlight"
+                >
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink text-white">
+                        <Mic className="h-3.5 w-3.5" />
                       </div>
-                      <p className="mt-3 text-xs text-ink-muted leading-relaxed">
-                        {currentSpeaker.insight}
-                      </p>
+                      <div className="min-w-0">
+                        <h2 className="font-heading text-sm font-bold text-ink truncate">
+                          Last-In, First-On-Mic
+                        </h2>
+                        <p className="text-[11px] text-ink-muted truncate">
+                          Reverse arrival order
+                        </p>
+                      </div>
                     </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={spotlightOrder.length === 0}
+                        onClick={() =>
+                          setSpotlightIndex((prev) =>
+                            spotlightOrder.length > 0
+                              ? (prev + 1) % spotlightOrder.length
+                              : 0
+                          )
+                        }
+                        className="btn-primary py-1.5 px-3 text-xs"
+                        id="next-speaker-btn"
+                      >
+                        <span>Next</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowSpotlightDrawer(false)}
+                        className="btn-secondary py-1.5 px-2"
+                        aria-label="Close spotlight drawer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
 
-                    {/* Queue List */}
-                    <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[240px] overflow-y-auto pr-1">
-                      {spotlightOrder.map((item, idx) => {
-                        const isActive = idx === spotlightIndex;
-                        return (
-                          <button
-                            key={item.participant.id}
-                            type="button"
-                            onClick={() => setSpotlightIndex(idx)}
-                            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-all ${
-                              isActive
-                                ? "bg-ink text-white border-ink"
-                                : "bg-surface text-ink border-line hover:border-ink/40"
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <p className="font-heading text-sm font-bold truncate">
+                  {currentSpeaker ? (
+                    <>
+                      <div className="rounded-xl bg-canvas border border-line p-3.5 shrink-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-brand-ochre mb-1">
+                          On Mic #{spotlightIndex + 1} of{" "}
+                          {spotlightOrder.length}
+                        </p>
+                        <h3 className="font-heading text-xl font-extrabold text-ink leading-tight">
+                          Secretary {currentSpeaker.participant.nickname}
+                        </h3>
+                        <p className="text-xs text-ink-muted mt-0.5">
+                          {currentSpeaker.participant.organization}
+                        </p>
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          <VoiceBadge
+                            voiceId={currentSpeaker.primaryVoice}
+                            size="sm"
+                            prefix="Primary:"
+                          />
+                          <VoiceBadge
+                            voiceId={currentSpeaker.secondaryVoice}
+                            size="sm"
+                            prefix="2nd:"
+                          />
+                        </div>
+                        <p className="mt-2 text-xs text-ink-muted leading-snug">
+                          {currentSpeaker.insight}
+                        </p>
+                      </div>
+
+                      <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5 min-h-0">
+                        {spotlightOrder.map((item, idx) => {
+                          const isActive = idx === spotlightIndex;
+                          return (
+                            <button
+                              key={item.participant.id}
+                              type="button"
+                              onClick={() => setSpotlightIndex(idx)}
+                              className={`w-full flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-all ${
+                                isActive
+                                  ? "bg-ink text-white border-ink"
+                                  : "bg-surface text-ink border-line hover:border-ink/40"
+                              }`}
+                            >
+                              <span className="font-heading text-xs font-bold truncate">
                                 {idx + 1}. {item.participant.nickname}
-                              </p>
-                              <p
-                                className={`text-[11px] truncate ${
-                                  isActive ? "text-white/75" : "text-ink-muted"
+                              </span>
+                              <span
+                                className={`text-[10px] font-semibold shrink-0 ${
+                                  isActive ? "text-white/80" : "text-ink-muted"
                                 }`}
                               >
-                                {item.participant.organization} ·{" "}
-                                {VOICE_META[item.primaryVoice].shortLabel}{" "}
-                                {VOICE_META[item.primaryVoice].title}
-                              </p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-sm text-ink-muted">
-                    No participants have joined yet.
-                  </p>
-                )}
-              </section>
-            ) : null}
-
-            {/* 3. Full Cabinet Scoreboard Grid */}
-            <section>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="font-heading text-lg font-bold text-ink">
-                  Individual Cabinet Profiles ({distribution.profiles.length})
-                </h2>
-              </div>
-              {distribution.profiles.length === 0 ? (
-                <div className="surface-card p-8 text-center text-sm text-ink-muted">
-                  No participants in the session yet. Use{" "}
-                  <strong>Seed Demo Cabinet</strong> in the dock below to
-                  preview the scoreboard.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {distribution.profiles.map((profile) => (
-                    <CabinetMemberCard
-                      key={profile.participant.id}
-                      profile={profile}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
+                                {VOICE_META[item.primaryVoice].shortLabel} +{" "}
+                                {VOICE_META[item.secondaryVoice].shortLabel}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-xs text-ink-muted">
+                      No participants have joined yet.
+                    </p>
+                  )}
+                </section>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </main>
