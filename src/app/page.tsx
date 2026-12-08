@@ -38,6 +38,7 @@ import {
   GripVertical,
   LayoutGrid,
   Lock,
+  LogOut,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
@@ -78,6 +79,7 @@ export default function ParticipantPage() {
     joinSession,
     submitMoveRanking,
     sendHeartbeat,
+    freeSlot,
     heartbeatIntervalMs,
   } = useQuizSession();
 
@@ -451,6 +453,15 @@ export default function ParticipantPage() {
     );
   }
 
+  const handleLeaveSession = async () => {
+    const id = currentParticipant.id;
+    clearSavedParticipantId();
+    setParticipantId(null);
+    setCardOrder(["A", "B", "C"]);
+    setRankMap(EMPTY_RANK_MAP);
+    await freeSlot(id);
+  };
+
   // Signed-In Shell Header (minimal, zero spoiler)
   const renderTopBar = () => (
     <header className="sticky top-0 z-20 bg-canvas/90 backdrop-blur-md border-b border-line/80">
@@ -463,10 +474,31 @@ export default function ParticipantPage() {
             {currentParticipant.organization}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-line px-2.5 py-1 text-[11px] font-semibold text-ink shrink-0">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          Live
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-line px-2.5 py-1 text-[11px] font-semibold text-ink">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            Live
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleLeaveSession()}
+            title="Leave session and return to sign-in"
+            className="inline-flex items-center gap-1 rounded-full bg-surface border border-line px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:text-ink transition-colors"
+            id="leave-session-btn"
+          >
+            <LogOut className="h-3 w-3" />
+            <span>Leave</span>
+          </button>
+          <Link
+            href="/host"
+            title="Facilitator Access"
+            className="inline-flex items-center gap-1 rounded-full bg-surface border border-line px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:text-ink transition-colors"
+            id="topbar-host-link"
+          >
+            <Lock className="h-3 w-3" />
+            <span>Host</span>
+          </Link>
+        </div>
       </div>
     </header>
   );

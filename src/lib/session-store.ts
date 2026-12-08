@@ -583,6 +583,7 @@ export function useQuizSession() {
   // Host: Reset entire session back to Lobby and clear all participants/responses
   const resetSession = useCallback(async (): Promise<void> => {
     const now = new Date().toISOString();
+    clearSavedParticipantId();
     if (backend === "supabase") {
       const supabase = getSupabaseClient();
       if (!supabase) return;

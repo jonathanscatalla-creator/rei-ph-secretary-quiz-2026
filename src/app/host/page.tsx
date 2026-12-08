@@ -329,6 +329,37 @@ export default function HostPresenterPage() {
               <Users className="h-3.5 w-3.5 text-ink-muted" />
               Seats: {state.participants.length} / {MAX_CONCURRENT_PARTICIPANTS}
             </span>
+            {confirmingReset ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-2.5 py-1 text-xs">
+                <span className="font-semibold text-red-800">Reset all?</span>
+                <button
+                  type="button"
+                  onClick={() => void handleConfirmReset()}
+                  className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-red-700"
+                  id="header-confirm-reset-btn"
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(false)}
+                  className="rounded-full bg-white border border-red-200 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                >
+                  Cancel
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingReset(true)}
+                className="inline-flex items-center gap-1 rounded-full bg-surface border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors"
+                title="Reset session back to Lobby and clear all participants"
+                id="header-reset-session-btn"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset Session
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
