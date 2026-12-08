@@ -84,7 +84,7 @@ export interface ParticipantScoreProfile {
   insight: string;
 }
 
-const PAIR_INSIGHTS: Record<`${VoiceId}-${VoiceId}`, string> = {
+const PAIR_INSIGHTS: Partial<Record<`${VoiceId}-${VoiceId}`, string>> = {
   "H1-H2":
     "You lead as a Steady Grid Guardian with a reformer's toolkit—protecting today's reliability while pragmatically clearing bottlenecks for clean energy.",
   "H1-H3":
@@ -146,7 +146,9 @@ export function scoreParticipant(
   ];
 
   const totalPoints = scores.H1 + scores.H2 + scores.H3;
-  const insight = PAIR_INSIGHTS[`${primaryVoice}-${secondaryVoice}`];
+  const insight =
+    PAIR_INSIGHTS[`${primaryVoice}-${secondaryVoice}`] ??
+    VOICE_META[primaryVoice].description;
 
   return {
     participant,
