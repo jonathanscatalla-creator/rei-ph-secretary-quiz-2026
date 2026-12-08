@@ -24,15 +24,18 @@ import { MoveIllustration } from "@/components/MoveIllustration";
 import {
   CabinetDistributionBar,
   CabinetMemberCard,
+  GroupVoicesBarGraph,
   PersonalHeroScoreCard,
 } from "@/components/ScoreboardComponents";
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  LayoutGrid,
   Lock,
   RefreshCw,
   RotateCcw,
@@ -68,6 +71,9 @@ export default function ParticipantPage() {
 
   // Collapsible full cabinet scoreboard on Screen 6
   const [showFullScoreboard, setShowFullScoreboard] = useState(false);
+  const [cabinetView, setCabinetView] = useState<"graph" | "individual">(
+    "graph"
+  );
 
   // Restore saved participantId from localStorage on mount
   useEffect(() => {
@@ -609,19 +615,65 @@ export default function ParticipantPage() {
           </button>
 
           {showFullScoreboard ? (
-            <div className="space-y-5 animate-fade-up">
-              <CabinetDistributionBar distribution={distribution} />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {distribution.profiles.map((profile) => (
-                  <CabinetMemberCard
-                    key={profile.participant.id}
-                    profile={profile}
-                    highlightSelf={
-                      profile.participant.id === currentParticipant.id
-                    }
-                  />
-                ))}
+            <div className="space-y-4 animate-fade-up">
+              {/* Toggle: Group Bar Graph vs. Individual Scores */}
+              <div className="flex justify-center">
+                <div
+                  className="inline-flex items-center rounded-xl bg-surface border border-line p-1 shadow-sm"
+                  role="tablist"
+                  aria-label="Cabinet scoreboard view"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={cabinetView === "graph"}
+                    onClick={() => setCabinetView("graph")}
+                    id="participant-view-graph-btn"
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
+                      cabinetView === "graph"
+                        ? "bg-ink text-white"
+                        : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    <span>Group Bar Graph</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={cabinetView === "individual"}
+                    onClick={() => setCabinetView("individual")}
+                    id="participant-view-individual-btn"
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
+                      cabinetView === "individual"
+                        ? "bg-ink text-white"
+                        : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <span>Individual Scores</span>
+                  </button>
+                </div>
               </div>
+
+              {cabinetView === "graph" ? (
+                <GroupVoicesBarGraph distribution={distribution} />
+              ) : (
+                <div className="space-y-4">
+                  <CabinetDistributionBar distribution={distribution} />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {distribution.profiles.map((profile) => (
+                      <CabinetMemberCard
+                        key={profile.participant.id}
+                        profile={profile}
+                        highlightSelf={
+                          profile.participant.id === currentParticipant.id
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           ) : null}
         </section>

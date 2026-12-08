@@ -513,7 +513,7 @@ export function GroupVoicesBarGraph({
       </div>
 
       {/* Grouped Vertical Bar Chart */}
-      <div className="grid grid-cols-3 gap-6 items-end pt-4 pb-2 px-2 sm:px-6 flex-1 min-h-[240px]">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-6 items-end pt-4 pb-2 px-1 sm:px-6 flex-1 min-h-[220px]">
         {ALL_VOICES.map((voiceId) => {
           const meta = VOICE_META[voiceId];
           const primaryCount = distribution.counts[voiceId];
@@ -530,13 +530,13 @@ export function GroupVoicesBarGraph({
               : 0;
 
           return (
-            <div key={voiceId} className="flex flex-col items-center h-full">
+            <div key={voiceId} className="flex flex-col items-center h-full min-w-0">
               {/* Bar Pair Area */}
-              <div className="w-full max-w-[200px] flex-1 min-h-[180px] flex items-end justify-center gap-3 sm:gap-5 border-b-2 border-line pb-1">
+              <div className="w-full max-w-[200px] flex-1 min-h-[160px] sm:min-h-[180px] flex items-end justify-center gap-1.5 sm:gap-5 border-b-2 border-line pb-1">
                 {/* Primary Bar */}
-                <div className="flex flex-col items-center justify-end h-full w-14 sm:w-16">
+                <div className="flex flex-col items-center justify-end h-full w-10 sm:w-16">
                   <span
-                    className="font-heading text-lg sm:text-xl font-extrabold tabular-nums leading-none mb-1"
+                    className="font-heading text-base sm:text-xl font-extrabold tabular-nums leading-none mb-1"
                     style={{ color: meta.color }}
                   >
                     {primaryCount}
@@ -545,7 +545,7 @@ export function GroupVoicesBarGraph({
                     {primaryPct}%
                   </span>
                   <div
-                    className="w-full rounded-t-xl transition-all duration-500"
+                    className="w-full rounded-t-lg sm:rounded-t-xl transition-all duration-500"
                     style={{
                       height: `${Math.max(primaryH, primaryCount > 0 ? 8 : 2)}%`,
                       backgroundColor: meta.color,
@@ -554,9 +554,9 @@ export function GroupVoicesBarGraph({
                 </div>
 
                 {/* Secondary Bar */}
-                <div className="flex flex-col items-center justify-end h-full w-14 sm:w-16">
+                <div className="flex flex-col items-center justify-end h-full w-10 sm:w-16">
                   <span
-                    className="font-heading text-lg sm:text-xl font-bold tabular-nums leading-none mb-1 opacity-80"
+                    className="font-heading text-base sm:text-xl font-bold tabular-nums leading-none mb-1 opacity-80"
                     style={{ color: meta.color }}
                   >
                     {secondaryCount}
@@ -565,7 +565,7 @@ export function GroupVoicesBarGraph({
                     {secondaryPct}%
                   </span>
                   <div
-                    className="w-full rounded-t-xl transition-all duration-500 border-2 border-b-0"
+                    className="w-full rounded-t-lg sm:rounded-t-xl transition-all duration-500 border-2 border-b-0"
                     style={{
                       height: `${Math.max(secondaryH, secondaryCount > 0 ? 8 : 2)}%`,
                       backgroundColor: meta.softBg,
