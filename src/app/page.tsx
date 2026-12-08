@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   getMoveForPhase,
   LOBBY_COPY,
@@ -331,6 +332,17 @@ export default function ParticipantPage() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
+
+          <footer className="mt-6 text-center">
+            <Link
+              href="/host"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted/75 hover:text-ink transition-colors"
+              id="facilitator-access-link"
+            >
+              <Lock className="h-3 w-3" />
+              <span>Facilitator Access</span>
+            </Link>
+          </footer>
         </div>
       </main>
     );
