@@ -210,20 +210,6 @@ export function computeCabinetDistribution(
   };
 }
 
-/**
- * "Last-In, First-On-Mic" speaker order:
- * Reverse arrival order (newest joinedAt first).
- */
-export function buildSpotlightSpeakerOrder(
-  profiles: ParticipantScoreProfile[]
-): ParticipantScoreProfile[] {
-  return [...profiles].sort(
-    (a, b) =>
-      new Date(b.participant.joinedAt).getTime() -
-      new Date(a.participant.joinedAt).getTime()
-  );
-}
-
 function escapeCsvCell(value: string | number | boolean): string {
   const str = String(value);
   if (str.includes(",") || str.includes('"') || str.includes("\n")) {

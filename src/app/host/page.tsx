@@ -15,16 +15,13 @@ import { useQuizSession } from "@/lib/session-store";
 import {
   buildScoreboardCsv,
   buildScoreboardJson,
-  buildSpotlightSpeakerOrder,
   computeCabinetDistribution,
-  VOICE_META,
 } from "@/lib/scoring";
 import { MoveIllustration } from "@/components/MoveIllustration";
 import {
   CompactCabinetMemberCard,
   CompactCabinetSummaryStrip,
   GroupVoicesBarGraph,
-  VoiceBadge,
 } from "@/components/ScoreboardComponents";
 import {
   ArrowLeft,
@@ -39,7 +36,6 @@ import {
   KeyRound,
   LayoutGrid,
   Lock,
-  Mic,
   Radio,
   RotateCcw,
   Sparkles,
@@ -97,12 +93,10 @@ export default function HostPresenterPage() {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [seedNotice, setSeedNotice] = useState<string | null>(null);
 
-  // Scoreboard: View toggle + "Last-In, First-On-Mic" Spotlight Drawer
+  // Scoreboard view toggle
   const [scoreboardView, setScoreboardView] = useState<"individual" | "graph">(
     "individual"
   );
-  const [showSpotlightDrawer, setShowSpotlightDrawer] = useState(false);
-  const [spotlightIndex, setSpotlightIndex] = useState(0);
 
   // Periodic tick to refresh active presence indicators
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -149,17 +143,6 @@ export default function HostPresenterPage() {
     [state.participants]
   );
 
-  const spotlightOrder = useMemo(
-    () => buildSpotlightSpeakerOrder(distribution.profiles),
-    [distribution.profiles]
-  );
-
-  useEffect(() => {
-    if (spotlightIndex >= spotlightOrder.length && spotlightOrder.length > 0) {
-      setSpotlightIndex(0);
-    }
-  }, [spotlightIndex, spotlightOrder.length]);
-
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (pinInput.trim().toUpperCase() === DEFAULT_HOST_PIN.toUpperCase()) {
@@ -195,8 +178,6 @@ export default function HostPresenterPage() {
   const handleConfirmReset = async () => {
     await resetSession();
     setConfirmingReset(false);
-    setShowSpotlightDrawer(false);
-    setSpotlightIndex(0);
   };
 
   const handleExportCsv = () => {
@@ -292,8 +273,6 @@ export default function HostPresenterPage() {
       : state.phase === "move-5"
         ? "Reveal Scoreboard"
         : "Next Move";
-
-  const currentSpeaker = spotlightOrder[spotlightIndex] ?? null;
 
   const isScoreboard = state.phase === "scoreboard";
 
@@ -669,19 +648,6 @@ export default function HostPresenterPage() {
 
                 <button
                   type="button"
-                  onClick={() => setShowSpotlightDrawer((prev) => !prev)}
-                  className={`btn-secondary py-1.5 px-3 text-xs ${
-                    showSpotlightDrawer
-                      ? "bg-ink text-white border-ink hover:bg-ink/90 hover:text-white"
-                      : ""
-                  }`}
-                  id="toggle-spotlight-drawer-btn"
-                >
-                  <Mic className="h-3.5 w-3.5" />
-                  <span>Last-In, First-On-Mic</span>
-                </button>
-                <button
-                  type="button"
                   onClick={handleExportCsv}
                   className="btn-secondary py-1.5 px-2.5 text-xs"
                   id="export-csv-btn"
@@ -706,155 +672,26 @@ export default function HostPresenterPage() {
               <CompactCabinetSummaryStrip distribution={distribution} />
             </div>
 
-            {/* Main Landscape Stage: Scoreboard Content (+ Side-by-Side Spotlight when toggled) */}
-            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:min-h-0">
-              {/* Primary Content Area (Individual Grid OR Primary/Secondary Bar Graph) */}
-              <div
-                className={`${
-                  showSpotlightDrawer ? "lg:col-span-8" : "lg:col-span-12"
-                } flex flex-col lg:min-h-0`}
-              >
-                {distribution.profiles.length === 0 ? (
-                  <div className="surface-card p-8 text-center text-sm text-ink-muted my-auto">
-                    No participants in the session yet. Use{" "}
-                    <strong>Seed Demo Cabinet</strong> in the dock below to
-                    preview the scoreboard.
-                  </div>
-                ) : scoreboardView === "graph" ? (
-                  <GroupVoicesBarGraph distribution={distribution} />
-                ) : (
-                  <div
-                    className={`grid gap-2.5 content-start ${
-                      showSpotlightDrawer
-                        ? "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
-                        : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"
-                    } lg:overflow-y-auto pr-0.5`}
-                  >
-                    {distribution.profiles.map((profile) => (
-                      <CompactCabinetMemberCard
-                        key={profile.participant.id}
-                        profile={profile}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Side-by-Side "Last-In, First-On-Mic" Spotlight Panel (fits in same viewport) */}
-              {showSpotlightDrawer ? (
-                <section
-                  className="lg:col-span-4 surface-card p-4 border-ink/20 flex flex-col gap-3 lg:min-h-0 animate-fade-up"
-                  aria-label="Last-In, First-On-Mic Speaker Spotlight"
-                >
-                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line shrink-0">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink text-white">
-                        <Mic className="h-3.5 w-3.5" />
-                      </div>
-                      <div className="min-w-0">
-                        <h2 className="font-heading text-sm font-bold text-ink truncate">
-                          Last-In, First-On-Mic
-                        </h2>
-                        <p className="text-[11px] text-ink-muted truncate">
-                          Reverse arrival order
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={spotlightOrder.length === 0}
-                        onClick={() =>
-                          setSpotlightIndex((prev) =>
-                            spotlightOrder.length > 0
-                              ? (prev + 1) % spotlightOrder.length
-                              : 0
-                          )
-                        }
-                        className="btn-primary py-1.5 px-3 text-xs"
-                        id="next-speaker-btn"
-                      >
-                        <span>Next</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowSpotlightDrawer(false)}
-                        className="btn-secondary py-1.5 px-2"
-                        aria-label="Close spotlight drawer"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {currentSpeaker ? (
-                    <>
-                      <div className="rounded-xl bg-canvas border border-line p-3.5 shrink-0">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-brand-ochre mb-1">
-                          On Mic #{spotlightIndex + 1} of{" "}
-                          {spotlightOrder.length}
-                        </p>
-                        <h3 className="font-heading text-xl font-extrabold text-ink leading-tight">
-                          Secretary {currentSpeaker.participant.nickname}
-                        </h3>
-                        <p className="text-xs text-ink-muted mt-0.5">
-                          {currentSpeaker.participant.organization}
-                        </p>
-                        <div className="mt-2.5 flex flex-wrap gap-1.5">
-                          <VoiceBadge
-                            voiceId={currentSpeaker.primaryVoice}
-                            size="sm"
-                            prefix="Primary:"
-                          />
-                          <VoiceBadge
-                            voiceId={currentSpeaker.secondaryVoice}
-                            size="sm"
-                            prefix="2nd:"
-                          />
-                        </div>
-                        <p className="mt-2 text-xs text-ink-muted leading-snug">
-                          {currentSpeaker.insight}
-                        </p>
-                      </div>
-
-                      <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5 min-h-0">
-                        {spotlightOrder.map((item, idx) => {
-                          const isActive = idx === spotlightIndex;
-                          return (
-                            <button
-                              key={item.participant.id}
-                              type="button"
-                              onClick={() => setSpotlightIndex(idx)}
-                              className={`w-full flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-all ${
-                                isActive
-                                  ? "bg-ink text-white border-ink"
-                                  : "bg-surface text-ink border-line hover:border-ink/40"
-                              }`}
-                            >
-                              <span className="font-heading text-xs font-bold truncate">
-                                {idx + 1}. {item.participant.nickname}
-                              </span>
-                              <span
-                                className={`text-[10px] font-semibold shrink-0 ${
-                                  isActive ? "text-white/80" : "text-ink-muted"
-                                }`}
-                              >
-                                {VOICE_META[item.primaryVoice].shortLabel} +{" "}
-                                {VOICE_META[item.secondaryVoice].shortLabel}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </>
-                  ) : (
-                    <p className="text-xs text-ink-muted">
-                      No participants have joined yet.
-                    </p>
-                  )}
-                </section>
-              ) : null}
+            {/* Main Landscape Stage: Individual Grid OR Primary/Secondary Bar Graph */}
+            <div className="flex-1 flex flex-col lg:min-h-0">
+              {distribution.profiles.length === 0 ? (
+                <div className="surface-card p-8 text-center text-sm text-ink-muted my-auto">
+                  No participants in the session yet. Use{" "}
+                  <strong>Seed Demo Cabinet</strong> in the dock below to
+                  preview the scoreboard.
+                </div>
+              ) : scoreboardView === "graph" ? (
+                <GroupVoicesBarGraph distribution={distribution} />
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5 content-start lg:overflow-y-auto pr-0.5">
+                  {distribution.profiles.map((profile) => (
+                    <CompactCabinetMemberCard
+                      key={profile.participant.id}
+                      profile={profile}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         ) : null}
