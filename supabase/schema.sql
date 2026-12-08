@@ -21,7 +21,6 @@ CREATE TABLE IF NOT EXISTS public.quiz_participants (
   id TEXT PRIMARY KEY,
   nickname TEXT NOT NULL,
   organization TEXT NOT NULL,
-  attendance_mode TEXT NOT NULL CHECK (attendance_mode IN ('In-Room', 'Online')),
   joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   rankings JSONB NOT NULL DEFAULT '{}'::jsonb
@@ -77,8 +76,7 @@ CREATE POLICY "Allow public delete of quiz_participants"
 CREATE OR REPLACE FUNCTION public.join_quiz_session(
   p_id TEXT,
   p_nickname TEXT,
-  p_organization TEXT,
-  p_attendance_mode TEXT
+  p_organization TEXT
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -119,10 +117,10 @@ BEGIN
   END IF;
 
   INSERT INTO public.quiz_participants (
-    id, nickname, organization, attendance_mode, joined_at, last_seen_at, rankings
+    id, nickname, organization, joined_at, last_seen_at, rankings
   )
   VALUES (
-    p_id, p_nickname, p_organization, p_attendance_mode, NOW(), NOW(), '{}'::jsonb
+    p_id, p_nickname, p_organization, NOW(), NOW(), '{}'::jsonb
   )
   RETURNING * INTO v_inserted;
 

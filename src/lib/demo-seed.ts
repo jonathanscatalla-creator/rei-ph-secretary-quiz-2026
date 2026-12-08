@@ -1,5 +1,4 @@
 import {
-  AttendanceMode,
   MAX_CONCURRENT_PARTICIPANTS,
   MoveNumber,
   MoveRanking,
@@ -13,7 +12,6 @@ import {
 interface DemoArchetype {
   nickname: string;
   organization: Organization;
-  attendanceMode: AttendanceMode;
   rankings: Record<MoveNumber, MoveRanking>;
 }
 
@@ -21,7 +19,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Maya",
     organization: "Forum for the Future",
-    attendanceMode: "In-Room",
     rankings: {
       1: ["C", "A", "B"],
       2: ["B", "C", "A"],
@@ -33,7 +30,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Marco",
     organization: "ICSC",
-    attendanceMode: "Online",
     rankings: {
       1: ["A", "C", "B"],
       2: ["C", "B", "A"],
@@ -45,7 +41,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Elena",
     organization: "The CentRE",
-    attendanceMode: "In-Room",
     rankings: {
       1: ["B", "A", "C"],
       2: ["A", "C", "B"],
@@ -57,7 +52,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Paolo",
     organization: "FES Philippines",
-    attendanceMode: "Online",
     rankings: {
       1: ["C", "B", "A"],
       2: ["C", "A", "B"],
@@ -69,7 +63,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Tala",
     organization: "Oxfam Pilipinas",
-    attendanceMode: "In-Room",
     rankings: {
       1: ["C", "A", "B"],
       2: ["B", "A", "C"],
@@ -81,7 +74,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Rafael",
     organization: "BHRRC",
-    attendanceMode: "Online",
     rankings: {
       1: ["A", "B", "C"],
       2: ["C", "A", "B"],
@@ -93,7 +85,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Amihan",
     organization: "Ocean Energy Pathway (OEP)",
-    attendanceMode: "In-Room",
     rankings: {
       1: ["A", "C", "B"],
       2: ["C", "B", "A"],
@@ -105,7 +96,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Gabriel",
     organization: "Secretariat / Guest",
-    attendanceMode: "Online",
     rankings: {
       1: ["B", "A", "C"],
       2: ["A", "C", "B"],
@@ -117,7 +107,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Clarissa",
     organization: "ICSC",
-    attendanceMode: "In-Room",
     rankings: {
       1: ["A", "C", "B"],
       2: ["B", "C", "A"],
@@ -129,7 +118,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Anton",
     organization: "Forum for the Future",
-    attendanceMode: "Online",
     rankings: {
       1: ["C", "A", "B"],
       2: ["C", "B", "A"],
@@ -141,7 +129,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Marisol",
     organization: "Oxfam Pilipinas",
-    attendanceMode: "In-Room",
     rankings: {
       1: ["C", "B", "A"],
       2: ["B", "A", "C"],
@@ -153,7 +140,6 @@ const DEMO_ROSTER: DemoArchetype[] = [
   {
     nickname: "Sec. Diego",
     organization: "The CentRE",
-    attendanceMode: "Online",
     rankings: {
       1: ["B", "A", "C"],
       2: ["A", "B", "C"],
@@ -214,7 +200,6 @@ export function generateDemoParticipants(
       id,
       nickname: `${template.nickname}${suffix}`,
       organization: template.organization,
-      attendanceMode: template.attendanceMode,
       joinedAt,
       lastSeenAt: new Date(now).toISOString(),
       rankings,

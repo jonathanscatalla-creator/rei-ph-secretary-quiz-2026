@@ -3,7 +3,6 @@ export const HEARTBEAT_INTERVAL_MS = 15_000;
 export const DEFAULT_HOST_PIN =
   process.env.NEXT_PUBLIC_HOST_PIN?.trim() || "REI2026";
 
-export type AttendanceMode = "In-Room" | "Online";
 export type OptionId = "A" | "B" | "C";
 export type VoiceId = "H1" | "H2" | "H3";
 export type MoveNumber = 1 | 2 | 3 | 4 | 5;
@@ -184,7 +183,6 @@ export interface ParticipantRecord {
   id: string;
   nickname: string;
   organization: Organization;
-  attendanceMode: AttendanceMode;
   joinedAt: string; // ISO timestamp
   lastSeenAt: string; // ISO timestamp
   rankings: ParticipantRankings;

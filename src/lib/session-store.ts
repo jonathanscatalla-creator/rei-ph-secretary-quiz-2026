@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  AttendanceMode,
   HEARTBEAT_INTERVAL_MS,
   MAX_CONCURRENT_PARTICIPANTS,
   MoveNumber,
@@ -73,7 +72,6 @@ interface SupabaseParticipantRow {
   id: string;
   nickname: string;
   organization: string;
-  attendance_mode: string;
   joined_at: string;
   last_seen_at: string;
   rankings: ParticipantRankings | null;
@@ -84,9 +82,6 @@ function mapSupabaseParticipant(row: SupabaseParticipantRow): ParticipantRecord 
     id: row.id,
     nickname: row.nickname,
     organization: row.organization as Organization,
-    attendanceMode: (row.attendance_mode === "Online"
-      ? "Online"
-      : "In-Room") as AttendanceMode,
     joinedAt: row.joined_at,
     lastSeenAt: row.last_seen_at,
     rankings: row.rankings ?? {},
@@ -273,7 +268,6 @@ export function useQuizSession() {
       id?: string;
       nickname: string;
       organization: Organization;
-      attendanceMode: AttendanceMode;
     }): Promise<JoinResult> => {
       const participantId = input.id || generateParticipantId();
       const trimmedNickname = input.nickname.trim();
@@ -291,7 +285,6 @@ export function useQuizSession() {
           p_id: participantId,
           p_nickname: trimmedNickname,
           p_organization: input.organization,
-          p_attendance_mode: input.attendanceMode,
         });
 
         if (error) {
@@ -349,7 +342,6 @@ export function useQuizSession() {
         id: participantId,
         nickname: trimmedNickname,
         organization: input.organization,
-        attendanceMode: input.attendanceMode,
         joinedAt: now,
         lastSeenAt: now,
         rankings: backupRankings,
@@ -567,7 +559,6 @@ export function useQuizSession() {
           id: p.id,
           nickname: p.nickname,
           organization: p.organization,
-          attendance_mode: p.attendanceMode,
           joined_at: p.joinedAt,
           last_seen_at: p.lastSeenAt,
           rankings: p.rankings,

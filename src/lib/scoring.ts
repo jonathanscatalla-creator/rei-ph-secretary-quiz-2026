@@ -1,5 +1,4 @@
 import type {
-  AttendanceMode,
   MoveNumber,
   MoveRanking,
   OptionId,
@@ -187,46 +186,16 @@ export function computeCabinetDistribution(
 
 /**
  * "Last-In, First-On-Mic" speaker order:
- * Reverse arrival order (newest joinedAt first), alternating Online and In-Room.
+ * Reverse arrival order (newest joinedAt first).
  */
 export function buildSpotlightSpeakerOrder(
   profiles: ParticipantScoreProfile[]
 ): ParticipantScoreProfile[] {
-  const byLatest = [...profiles].sort(
+  return [...profiles].sort(
     (a, b) =>
       new Date(b.participant.joinedAt).getTime() -
       new Date(a.participant.joinedAt).getTime()
   );
-
-  const online = byLatest.filter((p) => p.participant.attendanceMode === "Online");
-  const inRoom = byLatest.filter((p) => p.participant.attendanceMode === "In-Room");
-
-  const result: ParticipantScoreProfile[] = [];
-  let nextMode: AttendanceMode =
-    byLatest[0]?.participant.attendanceMode ?? "Online";
-
-  let oi = 0;
-  let ii = 0;
-
-  while (oi < online.length || ii < inRoom.length) {
-    if (nextMode === "Online") {
-      if (oi < online.length) {
-        result.push(online[oi++]);
-      } else if (ii < inRoom.length) {
-        result.push(inRoom[ii++]);
-      }
-      nextMode = "In-Room";
-    } else {
-      if (ii < inRoom.length) {
-        result.push(inRoom[ii++]);
-      } else if (oi < online.length) {
-        result.push(online[oi++]);
-      }
-      nextMode = "Online";
-    }
-  }
-
-  return result;
 }
 
 function escapeCsvCell(value: string | number | boolean): string {
@@ -241,7 +210,6 @@ export function buildScoreboardCsv(profiles: ParticipantScoreProfile[]): string 
   const headers = [
     "Nickname",
     "Organization",
-    "Attendance Mode",
     "Joined At",
     "Completed Moves",
     "Primary Voice",
@@ -261,7 +229,6 @@ export function buildScoreboardCsv(profiles: ParticipantScoreProfile[]): string 
   const rows = profiles.map((p) => [
     p.participant.nickname,
     p.participant.organization,
-    p.participant.attendanceMode,
     p.participant.joinedAt,
     p.completedMoves,
     VOICE_META[p.primaryVoice].fullLabel,
@@ -304,7 +271,6 @@ export function buildScoreboardJson(profiles: ParticipantScoreProfile[]): string
       id: p.participant.id,
       nickname: p.participant.nickname,
       organization: p.participant.organization,
-      attendanceMode: p.participant.attendanceMode,
       joinedAt: p.participant.joinedAt,
       completedMoves: p.completedMoves,
       scores: p.scores,

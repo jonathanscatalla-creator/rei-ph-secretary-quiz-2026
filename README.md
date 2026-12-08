@@ -48,4 +48,4 @@ npm run dev
 - **Strict No-Spoiler Rule:** Zero mention of *"Three Horizons"*, *"H1 / H2 / H3"*, *"points"*, or *"scores"* during the Lobby or Moves 1–5; options A, B, and C use identical neutral styling.
 - **Strict 20-Seat Concurrency Cap:** Atomic seat check (Postgres advisory lock in Supabase mode; atomic storage check in Local Demo mode). Returning participants reconnect seamlessly via `localStorage` without consuming a second seat.
 - **15-Second Presence Heartbeat & Slot Recovery:** Facilitators can free any dropped or duplicate seat with a single click (`×`) in the Lobby roster or Facilitator Dock.
-- **Last-In, First-On-Mic Spotlight & Exports:** Reverse-arrival speaker queue alternating `Online` and `In-Room` participants, plus one-click `.csv` and `.json` exports on the final Scoreboard.
+- **Last-In, First-On-Mic Spotlight & Exports:** Reverse-arrival speaker queue so latecomers react first, plus one-click `.csv` and `.json` exports on the final Scoreboard.

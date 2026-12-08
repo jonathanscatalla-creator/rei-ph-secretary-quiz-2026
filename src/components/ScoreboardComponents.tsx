@@ -9,7 +9,7 @@ import {
   VOICE_META,
   VoiceId,
 } from "@/lib/scoring";
-import { Building2, MapPin, Monitor, Sparkles } from "lucide-react";
+import { Building2, Sparkles } from "lucide-react";
 
 export function VoiceBadge({
   voiceId,
@@ -208,20 +208,6 @@ export function CabinetMemberCard({
               <span className="truncate">{participant.organization}</span>
             </p>
           </div>
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${
-              participant.attendanceMode === "In-Room"
-                ? "bg-canvas text-ink border-line"
-                : "bg-brand-blue/5 text-brand-blue border-brand-blue/20"
-            }`}
-          >
-            {participant.attendanceMode === "In-Room" ? (
-              <MapPin className="h-3 w-3" />
-            ) : (
-              <Monitor className="h-3 w-3" />
-            )}
-            {participant.attendanceMode}
-          </span>
         </div>
 
         {completedMoves > 0 ? (

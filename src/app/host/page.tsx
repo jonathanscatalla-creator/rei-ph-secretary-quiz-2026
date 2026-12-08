@@ -36,9 +36,7 @@ import {
   FastForward,
   KeyRound,
   Lock,
-  MapPin,
   Mic,
-  Monitor,
   Radio,
   RotateCcw,
   Sparkles,
@@ -415,7 +413,7 @@ export default function HostPresenterPage() {
                               </p>
                             </div>
                             <p className="text-[11px] text-ink-muted truncate mt-0.5">
-                              {p.organization} · {p.attendanceMode}
+                              {p.organization}
                             </p>
                           </div>
                           <button
@@ -667,8 +665,8 @@ export default function HostPresenterPage() {
                         Last-In, First-On-Mic Spotlight
                       </h2>
                       <p className="text-xs text-ink-muted">
-                        Reverse arrival order, alternating Online &amp; In-Room
-                        so latecomers react first!
+                        Reverse arrival order so latecomers react to their
+                        score first!
                       </p>
                     </div>
                   </div>
@@ -711,10 +709,7 @@ export default function HostPresenterPage() {
                         Secretary {currentSpeaker.participant.nickname}
                       </h3>
                       <p className="text-sm text-ink-muted mt-1">
-                        {currentSpeaker.participant.organization} ·{" "}
-                        <strong>
-                          {currentSpeaker.participant.attendanceMode}
-                        </strong>
+                        {currentSpeaker.participant.organization}
                       </p>
                       <div className="mt-4 flex flex-wrap gap-2">
                         <VoiceBadge
@@ -757,16 +752,11 @@ export default function HostPresenterPage() {
                                   isActive ? "text-white/75" : "text-ink-muted"
                                 }`}
                               >
-                                {item.participant.attendanceMode} ·{" "}
+                                {item.participant.organization} ·{" "}
                                 {VOICE_META[item.primaryVoice].shortLabel}{" "}
                                 {VOICE_META[item.primaryVoice].title}
                               </p>
                             </div>
-                            {item.participant.attendanceMode === "Online" ? (
-                              <Monitor className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                            ) : (
-                              <MapPin className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                            )}
                           </button>
                         );
                       })}

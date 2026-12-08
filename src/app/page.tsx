@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  AttendanceMode,
   getMoveForPhase,
   LOBBY_COPY,
   MAX_CONCURRENT_PARTICIPANTS,
@@ -34,8 +33,6 @@ import {
   ChevronDown,
   ChevronUp,
   Lock,
-  MapPin,
-  Monitor,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
@@ -60,8 +57,6 @@ export default function ParticipantPage() {
   const [organization, setOrganization] = useState<Organization>(
     ORGANIZATIONS[0]
   );
-  const [attendanceMode, setAttendanceMode] =
-    useState<AttendanceMode>("In-Room");
   const [joinError, setJoinError] = useState<string | null>(null);
   const [isFullBlocked, setIsFullBlocked] = useState(false);
   const [isSubmittingJoin, setIsSubmittingJoin] = useState(false);
@@ -140,7 +135,6 @@ export default function ParticipantPage() {
         id: participantId ?? undefined,
         nickname: nickname.trim(),
         organization,
-        attendanceMode,
       });
 
       if (res.status === "full") {
@@ -313,43 +307,6 @@ export default function ParticipantPage() {
               </select>
             </div>
 
-            {/* Field 3: Joining via */}
-            <div>
-              <span className="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">
-                Joining via
-              </span>
-              <div
-                className="grid grid-cols-2 gap-2.5"
-                role="radiogroup"
-                aria-label="Joining via"
-              >
-                {(["In-Room", "Online"] as AttendanceMode[]).map((mode) => {
-                  const selected = attendanceMode === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setAttendanceMode(mode)}
-                      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition-all ${
-                        selected
-                          ? "bg-ink text-white border-ink shadow-sm"
-                          : "bg-canvas/50 text-ink border-line hover:border-ink/40"
-                      }`}
-                    >
-                      {mode === "In-Room" ? (
-                        <MapPin className="h-4 w-4" />
-                      ) : (
-                        <Monitor className="h-4 w-4" />
-                      )}
-                      <span>{mode}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             {joinError ? (
               <div
                 role="alert"
@@ -388,7 +345,7 @@ export default function ParticipantPage() {
             Secretary {currentParticipant.nickname}
           </p>
           <p className="text-[11px] text-ink-muted truncate">
-            {currentParticipant.organization} · {currentParticipant.attendanceMode}
+            {currentParticipant.organization}
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-line px-2.5 py-1 text-[11px] font-semibold text-ink shrink-0">
