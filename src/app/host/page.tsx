@@ -167,7 +167,7 @@ export default function HostPresenterPage() {
       setPinError(null);
       window.sessionStorage.setItem(HOST_AUTH_SESSION_KEY, "1");
     } else {
-      setPinError("Incorrect facilitator PIN. Default PIN is REI2026.");
+      setPinError("Incorrect facilitator PIN. Please try again.");
     }
   };
 
@@ -252,7 +252,6 @@ export default function HostPresenterPage() {
                 autoFocus
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                placeholder="Enter PIN (default: REI2026)"
                 className="w-full rounded-xl border border-line bg-canvas/50 px-3.5 py-3 text-base text-ink tracking-widest focus:border-ink focus:bg-white focus:outline-none"
               />
             </div>
