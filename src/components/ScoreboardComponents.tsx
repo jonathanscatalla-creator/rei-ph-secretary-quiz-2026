@@ -3,6 +3,7 @@
 import React from "react";
 import {
   ALL_VOICES,
+  buildGroupSynthesis,
   CabinetDistribution,
   MAX_TOTAL_POINTS,
   ParticipantScoreProfile,
@@ -485,16 +486,17 @@ export function GroupVoicesBarGraph({
     ])
   );
   const denom = Math.max(distribution.total, 1);
+  const synthesis = buildGroupSynthesis(distribution);
 
   return (
-    <div className="surface-card p-5 flex flex-col justify-between gap-4 h-full">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="surface-card p-4 sm:p-5 flex flex-col justify-between gap-3 h-full">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
             Group Voice Distribution · {distribution.total} Completed
             {distribution.total === 1 ? " Secretary" : " Secretaries"}
           </p>
-          <h2 className="font-heading text-xl font-extrabold text-ink">
+          <h2 className="font-heading text-lg sm:text-xl font-extrabold text-ink">
             Primary vs. Secondary Voices Across the Cabinet
           </h2>
         </div>
@@ -512,8 +514,17 @@ export function GroupVoicesBarGraph({
         </div>
       </div>
 
+      {/* Short Synthesis of How the Group Voted */}
+      <div className="rounded-xl bg-canvas border border-line px-3.5 py-2.5 flex items-start gap-2.5">
+        <Sparkles className="h-4 w-4 text-brand-teal shrink-0 mt-0.5" />
+        <p className="text-xs sm:text-sm text-ink leading-relaxed">
+          <span className="font-bold text-ink">Room Synthesis: </span>
+          {synthesis}
+        </p>
+      </div>
+
       {/* Grouped Vertical Bar Chart */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-6 items-end pt-4 pb-2 px-1 sm:px-6 flex-1 min-h-[220px]">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-6 items-end pt-2 pb-1 px-1 sm:px-6 flex-1 min-h-[190px]">
         {ALL_VOICES.map((voiceId) => {
           const meta = VOICE_META[voiceId];
           const primaryCount = distribution.counts[voiceId];

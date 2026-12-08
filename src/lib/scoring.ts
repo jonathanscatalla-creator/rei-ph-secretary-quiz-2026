@@ -210,6 +210,69 @@ export function computeCabinetDistribution(
   };
 }
 
+/**
+ * Generates a concise, facilitator-ready synthesis of how the group voted
+ * across Primary and Secondary Three Horizons voices.
+ */
+export function buildGroupSynthesis(distribution: CabinetDistribution): string {
+  const { counts, secondaryCounts, total } = distribution;
+  if (total === 0) {
+    return "Waiting for Cabinet members to lock in their moves before synthesizing the room.";
+  }
+
+  const byPrimary = [...ALL_VOICES].sort((a, b) => counts[b] - counts[a]);
+  const topPrimaryCount = counts[byPrimary[0]];
+  const primaryLeaders = byPrimary.filter((v) => counts[v] === topPrimaryCount);
+
+  const bySecondary = [...ALL_VOICES].sort(
+    (a, b) => secondaryCounts[b] - secondaryCounts[a]
+  );
+  const topSecondaryCount = secondaryCounts[bySecondary[0]];
+  const secondaryLeaders = bySecondary.filter(
+    (v) => secondaryCounts[v] === topSecondaryCount
+  );
+
+  const lowestPrimaryCount = counts[byPrimary[byPrimary.length - 1]];
+  const quietestVoices = byPrimary.filter((v) => counts[v] === lowestPrimaryCount);
+
+  const pct = (n: number) => Math.round((n / total) * 100);
+
+  let leadSentence: string;
+  if (primaryLeaders.length === 3) {
+    leadSentence = `The Cabinet is evenly balanced across all three voices (${counts.H1} each in H1, H2, and H3), giving the room natural creative tension.`;
+  } else if (primaryLeaders.length === 2) {
+    const [v1, v2] = primaryLeaders;
+    leadSentence = `The room is split at the top between ${VOICE_META[v1].fullLabel} and ${VOICE_META[v2].fullLabel} (${topPrimaryCount} each, ${pct(topPrimaryCount)}% apiece).`;
+  } else {
+    const leader = primaryLeaders[0];
+    const leadPct = pct(topPrimaryCount);
+    const descriptor =
+      leadPct >= 60 ? "strongly leans toward" : "leads with";
+    leadSentence = `The Cabinet ${descriptor} ${VOICE_META[leader].fullLabel} as its primary instinct (${topPrimaryCount} of ${total}, ${leadPct}%).`;
+  }
+
+  let secondSentence = "";
+  if (secondaryLeaders.length === 1 && topSecondaryCount > 0) {
+    const sec = secondaryLeaders[0];
+    secondSentence = ` ${VOICE_META[sec].fullLabel} shows up most frequently as the supporting secondary voice (${topSecondaryCount} of ${total}, ${pct(topSecondaryCount)}%).`;
+  } else if (secondaryLeaders.length === 2 && topSecondaryCount > 0) {
+    const [s1, s2] = secondaryLeaders;
+    secondSentence = ` ${VOICE_META[s1].shortLabel} ${VOICE_META[s1].title} and ${VOICE_META[s2].shortLabel} ${VOICE_META[s2].title} tie as the strongest supporting secondary voices (${topSecondaryCount} each).`;
+  }
+
+  let blindSpotSentence = "";
+  if (primaryLeaders.length < 3 && quietestVoices.length === 1) {
+    const quiet = quietestVoices[0];
+    if (lowestPrimaryCount === 0) {
+      blindSpotSentence = ` Notably, no one led with ${VOICE_META[quiet].fullLabel}—worth keeping an eye on as a potential blind spot.`;
+    } else {
+      blindSpotSentence = ` ${VOICE_META[quiet].fullLabel} is the quietest primary voice in the room (${lowestPrimaryCount} of ${total}).`;
+    }
+  }
+
+  return `${leadSentence}${secondSentence}${blindSpotSentence}`;
+}
+
 function escapeCsvCell(value: string | number | boolean): string {
   const str = String(value);
   if (str.includes(",") || str.includes('"') || str.includes("\n")) {
