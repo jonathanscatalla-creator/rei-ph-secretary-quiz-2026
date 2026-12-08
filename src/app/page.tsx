@@ -35,6 +35,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  GripVertical,
   LayoutGrid,
   Lock,
   RefreshCw,
@@ -43,7 +44,31 @@ import {
   Users,
 } from "lucide-react";
 
-const RANK_LABELS = ["1st", "2nd", "3rd"] as const;
+type RankValue = 1 | 2 | 3;
+type RankMap = Record<OptionId, RankValue | null>;
+
+const ALL_OPTION_IDS: OptionId[] = ["A", "B", "C"];
+const EMPTY_RANK_MAP: RankMap = { A: null, B: null, C: null };
+const RANK_LABELS: Record<RankValue, string> = { 1: "1st", 2: "2nd", 3: "3rd" };
+
+function autoCompleteThirdRank(map: RankMap): RankMap {
+  const assigned = ALL_OPTION_IDS.filter((id) => map[id] !== null);
+  if (assigned.length !== 2) return map;
+  const unassigned = ALL_OPTION_IDS.find((id) => map[id] === null);
+  if (!unassigned) return map;
+  const used = new Set(assigned.map((id) => map[id]));
+  const remaining = ([1, 2, 3] as RankValue[]).find((r) => !used.has(r));
+  if (!remaining) return map;
+  return { ...map, [unassigned]: remaining };
+}
+
+function rankMapToMoveRanking(map: RankMap): MoveRanking | null {
+  const first = ALL_OPTION_IDS.find((id) => map[id] === 1);
+  const second = ALL_OPTION_IDS.find((id) => map[id] === 2);
+  const third = ALL_OPTION_IDS.find((id) => map[id] === 3);
+  if (!first || !second || !third) return null;
+  return [first, second, third];
+}
 
 export default function ParticipantPage() {
   const {
@@ -65,8 +90,13 @@ export default function ParticipantPage() {
   const [isFullBlocked, setIsFullBlocked] = useState(false);
   const [isSubmittingJoin, setIsSubmittingJoin] = useState(false);
 
-  // Per-move draft ranking: ordered list of selected OptionIds (length 0..3)
-  const [draftOrder, setDraftOrder] = useState<OptionId[]>([]);
+  // Per-move ranking state: supports drag-to-reorder, dropdown selection, and auto-completing 3rd rank
+  const [cardOrder, setCardOrder] = useState<OptionId[]>(["A", "B", "C"]);
+  const [rankMap, setRankMap] = useState<RankMap>(EMPTY_RANK_MAP);
+  const [draggedOptionId, setDraggedOptionId] = useState<OptionId | null>(null);
+  const [dragOverOptionId, setDragOverOptionId] = useState<OptionId | null>(
+    null
+  );
   const [isLockingMove, setIsLockingMove] = useState(false);
 
   // Collapsible full cabinet scoreboard on Screen 6
@@ -94,7 +124,8 @@ export default function ParticipantPage() {
     if (participantId && !currentParticipant) {
       clearSavedParticipantId();
       setParticipantId(null);
-      setDraftOrder([]);
+      setCardOrder(["A", "B", "C"]);
+      setRankMap(EMPTY_RANK_MAP);
     }
   }, [isLoaded, participantId, currentParticipant]);
 
@@ -115,7 +146,10 @@ export default function ParticipantPage() {
 
   // Reset draft ranking whenever active move changes
   useEffect(() => {
-    setDraftOrder([]);
+    setCardOrder(["A", "B", "C"]);
+    setRankMap(EMPTY_RANK_MAP);
+    setDraggedOptionId(null);
+    setDragOverOptionId(null);
     setIsLockingMove(false);
   }, [state.phase]);
 
@@ -162,25 +196,88 @@ export default function ParticipantPage() {
     setIsFullBlocked(false);
   };
 
-  const handleToggleOptionRank = (optionId: OptionId) => {
+  const handleResetRank = () => {
+    setCardOrder(["A", "B", "C"]);
+    setRankMap(EMPTY_RANK_MAP);
+    setDraggedOptionId(null);
+    setDragOverOptionId(null);
+  };
+
+  // Dropdown selection: assigns 1st/2nd/3rd, swaps if taken, auto-ranks the 3rd when 2 are ranked
+  const handleSelectRank = (optionId: OptionId, value: RankValue | null) => {
     if (lockedRankingForActiveMove || isLockingMove) return;
-    setDraftOrder((prev) => {
-      if (prev.includes(optionId)) {
-        return prev.filter((id) => id !== optionId);
+    setRankMap((prev) => {
+      const next: RankMap = { ...prev };
+      const previousRank = prev[optionId];
+
+      if (value === null) {
+        next[optionId] = null;
+        return next;
       }
-      if (prev.length >= 3) return prev;
-      return [...prev, optionId];
+
+      const existingHolder = ALL_OPTION_IDS.find(
+        (id) => id !== optionId && prev[id] === value
+      );
+      next[optionId] = value;
+      if (existingHolder) {
+        next[existingHolder] = previousRank;
+      }
+
+      return autoCompleteThirdRank(next);
     });
   };
 
+  // Drag-and-drop reorder: moves dragged card to target slot and ranks 1st/2nd/3rd top-to-bottom
+  const applyReorder = (sourceId: OptionId, targetId: OptionId) => {
+    if (lockedRankingForActiveMove || isLockingMove) return;
+    const next = [...cardOrder];
+    const fromIdx = next.indexOf(sourceId);
+    const toIdx = next.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    if (fromIdx !== toIdx) {
+      next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, sourceId);
+    }
+    setCardOrder(next);
+    setRankMap({
+      [next[0]]: 1,
+      [next[1]]: 2,
+      [next[2]]: 3,
+    } as RankMap);
+  };
+
+  // Tap card body: assigns next lowest unused rank (and auto-ranks 3rd once 2 are chosen)
+  const handleCardTap = (optionId: OptionId) => {
+    if (lockedRankingForActiveMove || isLockingMove) return;
+    setRankMap((prev) => {
+      if (prev[optionId] !== null) return prev;
+      const used = new Set(ALL_OPTION_IDS.map((id) => prev[id]).filter(Boolean));
+      const nextAvailable = ([1, 2, 3] as RankValue[]).find(
+        (r) => !used.has(r)
+      );
+      if (!nextAvailable) return prev;
+      return autoCompleteThirdRank({ ...prev, [optionId]: nextAvailable });
+    });
+  };
+
+  const completedRanking = useMemo(
+    () => rankMapToMoveRanking(rankMap),
+    [rankMap]
+  );
+
+  const rankedCount = useMemo(
+    () => ALL_OPTION_IDS.filter((id) => rankMap[id] !== null).length,
+    [rankMap]
+  );
+
   const handleLockInMove = async () => {
-    if (!currentParticipant || !activeMove || draftOrder.length !== 3) return;
+    if (!currentParticipant || !activeMove || !completedRanking) return;
     setIsLockingMove(true);
     try {
       await submitMoveRanking(
         currentParticipant.id,
         activeMove.number,
-        draftOrder as MoveRanking
+        completedRanking
       );
     } finally {
       setIsLockingMove(false);
@@ -404,12 +501,22 @@ export default function ParticipantPage() {
     );
   }
 
-  // SCREENS 1–5 (The Five Moves — Mandatory Tap-to-Rank All 3)
+  // SCREENS 1–5 (The Five Moves — Drag-to-Reorder or Rank Dropdown)
   if (activeMove) {
-    const activeOrder: OptionId[] = lockedRankingForActiveMove
-      ? [...lockedRankingForActiveMove]
-      : draftOrder;
     const isLocked = Boolean(lockedRankingForActiveMove);
+    const displayOrder: OptionId[] = lockedRankingForActiveMove
+      ? [...lockedRankingForActiveMove]
+      : cardOrder;
+
+    const getDisplayedRank = (optId: OptionId): RankValue | null => {
+      if (lockedRankingForActiveMove) {
+        const idx = lockedRankingForActiveMove.indexOf(optId);
+        return idx === -1 ? null : ((idx + 1) as RankValue);
+      }
+      return rankMap[optId];
+    };
+
+    const currentRankedCount = isLocked ? 3 : rankedCount;
 
     return (
       <div className="min-h-dvh flex flex-col">
@@ -421,10 +528,10 @@ export default function ParticipantPage() {
               <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                 {activeMove.eyebrow}
               </span>
-              {!isLocked && draftOrder.length > 0 ? (
+              {!isLocked && rankedCount > 0 ? (
                 <button
                   type="button"
-                  onClick={() => setDraftOrder([])}
+                  onClick={handleResetRank}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
                   id="reset-rank-btn"
                 >
@@ -456,35 +563,119 @@ export default function ParticipantPage() {
             <p className="text-xs font-semibold text-ink-muted">
               {isLocked
                 ? "Your final order for this move:"
-                : "Tap all 3 options in order of instinct (1st → 2nd → 3rd):"}
+                : "Drag cards to order, or pick 1st / 2nd / 3rd (ranking 2 auto-fills the 3rd):"}
             </p>
-            <span className="text-xs font-mono font-bold text-ink tabular-nums">
-              {activeOrder.length} / 3
+            <span className="text-xs font-mono font-bold text-ink tabular-nums shrink-0">
+              {currentRankedCount} / 3
             </span>
           </div>
 
-          {/* Three Identical Neutral Option Cards */}
+          {/* Three Identical Neutral Option Cards (Draggable + Rank Dropdown) */}
           <div className="space-y-3" role="group" aria-label="Move options">
-            {activeMove.options.map((opt) => {
-              const rankIdx = activeOrder.indexOf(opt.id);
-              const isRanked = rankIdx !== -1;
+            {displayOrder.map((optId) => {
+              const opt = activeMove.options.find((o) => o.id === optId);
+              if (!opt) return null;
+              const rank = getDisplayedRank(opt.id);
+              const isRanked = rank !== null;
+              const isDragging = draggedOptionId === opt.id;
+              const isDropTarget =
+                dragOverOptionId === opt.id && draggedOptionId !== opt.id;
 
               return (
-                <button
+                <div
                   key={opt.id}
-                  type="button"
-                  disabled={isLocked}
-                  onClick={() => handleToggleOptionRank(opt.id)}
+                  data-option-card={opt.id}
                   id={`option-card-${opt.id}`}
-                  className={`w-full text-left rounded-2xl border p-4 sm:p-5 transition-all duration-150 ${
+                  draggable={!isLocked}
+                  onDragStart={(e) => {
+                    if (isLocked) return;
+                    setDraggedOptionId(opt.id);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", opt.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (isLocked) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    if (dragOverOptionId !== opt.id) {
+                      setDragOverOptionId(opt.id);
+                    }
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverOptionId === opt.id) {
+                      setDragOverOptionId(null);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    if (isLocked) return;
+                    e.preventDefault();
+                    const source =
+                      (e.dataTransfer.getData("text/plain") as OptionId) ||
+                      draggedOptionId;
+                    if (source && ALL_OPTION_IDS.includes(source)) {
+                      applyReorder(source, opt.id);
+                    }
+                    setDraggedOptionId(null);
+                    setDragOverOptionId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedOptionId(null);
+                    setDragOverOptionId(null);
+                  }}
+                  onClick={() => handleCardTap(opt.id)}
+                  className={`w-full text-left rounded-2xl border p-3.5 sm:p-4 transition-all duration-150 select-none ${
                     isLocked
                       ? "bg-surface/90 border-line cursor-default"
-                      : isRanked
-                        ? "bg-surface border-ink shadow-card"
-                        : "bg-surface border-line hover:border-ink/40 active:scale-[0.99]"
+                      : isDropTarget
+                        ? "bg-canvas border-ink border-dashed shadow-card"
+                        : isDragging
+                          ? "bg-surface border-ink/40 opacity-60 scale-[0.99]"
+                          : isRanked
+                            ? "bg-surface border-ink shadow-card cursor-grab active:cursor-grabbing"
+                            : "bg-surface border-line hover:border-ink/40 cursor-grab active:cursor-grabbing"
                   }`}
                 >
-                  <div className="flex items-start gap-3.5">
+                  <div className="flex items-start gap-2.5 sm:gap-3">
+                    {/* Drag Handle (supports touch drag on mobile) */}
+                    {!isLocked ? (
+                      <div
+                        className="pt-2 text-ink-muted/60 hover:text-ink touch-none shrink-0"
+                        title="Drag to reorder"
+                        aria-hidden="true"
+                        onTouchStart={(e) => {
+                          e.stopPropagation();
+                          setDraggedOptionId(opt.id);
+                        }}
+                        onTouchMove={(e) => {
+                          if (!draggedOptionId) return;
+                          const touch = e.touches[0];
+                          if (!touch) return;
+                          const el = document.elementFromPoint(
+                            touch.clientX,
+                            touch.clientY
+                          );
+                          const cardEl = el?.closest<HTMLElement>(
+                            "[data-option-card]"
+                          );
+                          const targetId = cardEl?.dataset.optionCard as
+                            | OptionId
+                            | undefined;
+                          if (targetId && targetId !== dragOverOptionId) {
+                            setDragOverOptionId(targetId);
+                          }
+                        }}
+                        onTouchEnd={() => {
+                          if (draggedOptionId && dragOverOptionId) {
+                            applyReorder(draggedOptionId, dragOverOptionId);
+                          }
+                          setDraggedOptionId(null);
+                          setDragOverOptionId(null);
+                        }}
+                      >
+                        <GripVertical className="h-4 w-4" />
+                      </div>
+                    ) : null}
+
                     {/* Neutral Option Letter Badge */}
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-heading text-base font-extrabold transition-colors ${
@@ -502,20 +693,52 @@ export default function ParticipantPage() {
                       </p>
                     </div>
 
-                    {/* Rank Pill */}
-                    <div className="shrink-0 flex flex-col items-end justify-center pt-0.5">
-                      {isRanked ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white tabular-nums animate-pop-in">
-                          {RANK_LABELS[rankIdx]}
-                        </span>
+                    {/* Rank Dropdown / Locked Rank Badge */}
+                    <div
+                      className="shrink-0 pt-0.5"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {isLocked ? (
+                        rank ? (
+                          <span className="inline-flex items-center rounded-full bg-ink px-2.5 py-1 text-xs font-bold text-white tabular-nums">
+                            {RANK_LABELS[rank]}
+                          </span>
+                        ) : null
                       ) : (
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-line text-[11px] font-semibold text-ink-muted">
-                          —
-                        </span>
+                        <select
+                          aria-label={`Rank for Option ${opt.id}`}
+                          id={`rank-select-${opt.id}`}
+                          value={rank ?? ""}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            handleSelectRank(
+                              opt.id,
+                              raw ? (Number(raw) as RankValue) : null
+                            );
+                          }}
+                          className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-ink/20 transition-colors cursor-pointer ${
+                            isRanked
+                              ? "bg-ink text-white border-ink"
+                              : "bg-canvas text-ink border-line hover:border-ink/40"
+                          }`}
+                        >
+                          <option value="" className="bg-white text-ink">
+                            Rank…
+                          </option>
+                          <option value="1" className="bg-white text-ink">
+                            1st
+                          </option>
+                          <option value="2" className="bg-white text-ink">
+                            2nd
+                          </option>
+                          <option value="3" className="bg-white text-ink">
+                            3rd
+                          </option>
+                        </select>
                       )}
                     </div>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -543,7 +766,7 @@ export default function ParticipantPage() {
             ) : (
               <button
                 type="button"
-                disabled={draftOrder.length !== 3 || isLockingMove}
+                disabled={!completedRanking || isLockingMove}
                 onClick={() => void handleLockInMove()}
                 className="btn-primary w-full py-4 text-base"
                 id="lock-in-move-btn"
@@ -552,9 +775,9 @@ export default function ParticipantPage() {
                 <span>
                   {isLockingMove
                     ? "Locking in…"
-                    : draftOrder.length === 3
+                    : completedRanking
                       ? "Lock In My Move"
-                      : `Rank all 3 options to lock in (${draftOrder.length}/3)`}
+                      : `Rank 2 options to complete (${rankedCount}/3)`}
                 </span>
               </button>
             )}
