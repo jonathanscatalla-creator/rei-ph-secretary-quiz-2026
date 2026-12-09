@@ -373,6 +373,15 @@ export default function HostPresenterPage() {
               <Lock className="h-3 w-3" />
               Lock
             </button>
+            {state.phase !== "lobby" ? (
+              <div className="rounded-xl bg-black px-2.5 py-1 shadow-sm border border-ink/10 shrink-0">
+                <img
+                  src="/rei-ph-logo.jpg"
+                  alt="Responsible Energy Initiative Philippines"
+                  className="h-8 sm:h-9 w-auto object-contain block"
+                />
+              </div>
+            ) : null}
           </div>
         </header>
 

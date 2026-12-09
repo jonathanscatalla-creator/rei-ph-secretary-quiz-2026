@@ -509,6 +509,15 @@ export default function ParticipantPage() {
             <Lock className="h-3 w-3" />
             <span>Host</span>
           </Link>
+          {state.phase !== "lobby" ? (
+            <div className="rounded-lg bg-black px-1.5 py-0.5 shadow-sm border border-ink/10 shrink-0">
+              <img
+                src="/rei-ph-logo.jpg"
+                alt="Responsible Energy Initiative Philippines"
+                className="h-6 sm:h-7 w-auto object-contain block"
+              />
+            </div>
+          ) : null}
         </div>
       </div>
     </header>
