@@ -75,6 +75,7 @@ export default function ParticipantPage() {
   const {
     state,
     isLoaded,
+    backend,
     refreshState,
     joinSession,
     submitMoveRanking,
@@ -475,9 +476,19 @@ export default function ParticipantPage() {
           </p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-line px-2.5 py-1 text-[11px] font-semibold text-ink">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            Live
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+              backend === "supabase"
+                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                : "bg-amber-50 text-amber-800 border-amber-200"
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                backend === "supabase" ? "bg-emerald-500" : "bg-amber-500"
+              }`}
+            />
+            {backend === "supabase" ? "Live" : "Local Demo"}
           </span>
           <button
             type="button"
